@@ -21,21 +21,33 @@ private:
     std::ostream& out_;
 
     // helpers
-    static std::string escape(const std::string& s) {
-        std::string r;
-        r.reserve(s.size());
-        for (char c : s) {
-            switch (c) {
-                case '"':  r += "\\\""; break;
-                case '\\': r += "\\\\"; break;
-                case '\n': r += "\\n";  break;
-                case '\r': r += "\\r";  break;
-                case '\t': r += "\\t";  break;
-                default:   r += c;
-            }
+static std::string escape(const std::string& s) {
+    constexpr char hex[] = "0123456789abcdef";
+
+    std::string r;
+    r.reserve(s.size());
+
+    for (unsigned char c : s) {
+        switch (c) {
+            case '"':  r += "\\\""; break;
+            case '\\': r += "\\\\"; break;
+            case '\n': r += "\\n";  break;
+            case '\r': r += "\\r";  break;
+            case '\t': r += "\\t";  break;
+            case '\b': r += "\\b";  break;
+            case '\f': r += "\\f";  break;
+            default:
+                if (c < 0x20 || c == 0x7f) {
+                    r += "\\u00";
+                    r += hex[c >> 4];
+                    r += hex[c & 0x0f];
+                } else {
+                    r += static_cast<char>(c);
+                }
         }
-        return r;
     }
+    return r;
+}
 
     void write(const Ack& e) {
         out_ << R"({"event":"ACK","order_id":)" << e.order_id << "}\n";
